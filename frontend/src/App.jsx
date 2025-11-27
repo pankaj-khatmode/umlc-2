@@ -21,6 +21,9 @@ function App() {
   const [inputData, setInputData] = useState('');
   const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [aiResponse, setAiResponse] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [showAiPanel, setShowAiPanel] = useState(false);
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
@@ -81,8 +84,55 @@ function App() {
     document.body.removeChild(element);
   };
 
-  const handleExplain = () => {
-    alert("AI Assistant: This feature is coming soon! It will explain your code line-by-line.");
+  const handleExplain = async () => {
+    setAiLoading(true);
+    setShowAiPanel(true);
+    setAiResponse(null);
+    try {
+      const response = await axios.post('http://localhost:8000/ai/explain', {
+        code,
+        language
+      });
+      setAiResponse({ type: 'explain', content: response.data.explanation });
+    } catch (error) {
+      setAiResponse({ type: 'error', content: 'Failed to get AI response' });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleOptimize = async () => {
+    setAiLoading(true);
+    setShowAiPanel(true);
+    setAiResponse(null);
+    try {
+      const response = await axios.post('http://localhost:8000/ai/optimize', {
+        code,
+        language
+      });
+      setAiResponse({ type: 'optimize', content: response.data.optimization });
+    } catch (error) {
+      setAiResponse({ type: 'error', content: 'Failed to get AI response' });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleFixBugs = async () => {
+    setAiLoading(true);
+    setShowAiPanel(true);
+    setAiResponse(null);
+    try {
+      const response = await axios.post('http://localhost:8000/ai/fix-bugs', {
+        code,
+        language
+      });
+      setAiResponse({ type: 'fix-bugs', content: response.data.bugs });
+    } catch (error) {
+      setAiResponse({ type: 'error', content: 'Failed to get AI response' });
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleCopyOutput = () => {
@@ -120,9 +170,16 @@ function App() {
           <button onClick={handleDownload} className="icon-button" title="Download Code">
             ⬇️
           </button>
-          <button onClick={handleExplain} className="icon-button" title="AI Assistant">
-            🤖
-          </button>
+          <div className="ai-dropdown">
+            <button className="icon-button ai-button" title="AI Assistant">
+              🤖 AI
+            </button>
+            <div className="ai-dropdown-content">
+              <button onClick={handleExplain}>💡 Explain Code</button>
+              <button onClick={handleOptimize}>⚡ Optimize</button>
+              <button onClick={handleFixBugs}>🐛 Find Bugs</button>
+            </div>
+          </div>
           <LanguageSelector language={language} setLanguage={handleLanguageChange} />
           <button className="run-button" onClick={handleRun} disabled={loading}>
             {loading ? 'Running...' : 'Run Code'}
@@ -179,6 +236,36 @@ function App() {
                     </div>
                   </div>
                 ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {showAiPanel && (
+          <div className="ai-panel">
+            <div className="ai-header">
+              <h3>🤖 AI Assistant</h3>
+              <button onClick={() => setShowAiPanel(false)} className="close-button">✕</button>
+            </div>
+            <div className="ai-content">
+              {aiLoading ? (
+                <div className="ai-loading">
+                  <div className="spinner"></div>
+                  <p>AI is analyzing your code...</p>
+                </div>
+              ) : aiResponse ? (
+                <div className="ai-response">
+                  <div className="ai-response-header">
+                    {aiResponse.type === 'explain' && '💡 Code Explanation'}
+                    {aiResponse.type === 'optimize' && '⚡ Optimization Suggestions'}
+                    {aiResponse.type === 'fix-bugs' && '🐛 Bug Analysis'}
+                  </div>
+                  <div className="ai-response-content">
+                    <pre>{aiResponse.content}</pre>
+                  </div>
+                </div>
+              ) : (
+                <p className="ai-empty">Select an AI feature from the dropdown menu</p>
               )}
             </div>
           </div>
